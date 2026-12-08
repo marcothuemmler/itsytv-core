@@ -3,6 +3,10 @@ import CryptoKit
 import SRP
 import os.log
 
+#if os(macOS)
+import SystemConfiguration
+#endif
+
 private let log = CoreLog(category: "PairSetup")
 
 /// Handles the SRP-based pair-setup flow (M1-M6) for the Companion protocol.
@@ -206,7 +210,13 @@ final class PairSetup {
 
         let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
-        let deviceName = Host.current().localizedName ?? "Mac"
+        #if os(macOS)
+        let deviceName = (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
+        #elseif os(iOS)
+        let deviceName = "iOS"
+        #else
+        let deviceName = "Unknown"
+        #endif
         let displayName = appName.map { "\($0) (\(deviceName))" } ?? deviceName
         let pairingName = OPACK.pack(.dictionary([("name", .string(displayName))]))
 
